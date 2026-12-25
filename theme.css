@@ -1,0 +1,99 @@
+/* The token contract, and the whole of this site's art direction: :root holds
+   the values, @theme inline turns them into utilities. One colour scheme,
+   deliberately — a design is light or it is dark. */
+:root {
+  --background: oklch(0.965 0.018 78);
+  --foreground: oklch(0.22 0.025 48);
+  --card: oklch(0.99 0.008 78);
+  --card-foreground: oklch(0.22 0.025 48);
+  --popover: oklch(0.99 0.008 78);
+  --popover-foreground: oklch(0.22 0.025 48);
+  --primary: oklch(0.20 0.13 35);
+  --facebook-brand: #1877f2;
+  --primary-foreground: oklch(0.98 0.01 80);
+  --secondary: oklch(0.9 0.055 142);
+  --secondary-foreground: oklch(0.25 0.03 48);
+  --muted: oklch(0.92 0.022 74);
+  --muted-foreground: oklch(0.42 0.025 52);
+  --accent: oklch(0.92 0.022 74);
+  --accent-foreground: oklch(0.25 0.03 48);
+  --samiti-section-bg: oklch(0.94 0.035 235);
+  --samiti-heading: oklch(0.22 0.025 48);
+  --samiti-label: oklch(0.22 0.025 48);
+  --auth-highlight: oklch(0.18 0.12 250);
+  --profile-blue-ink: oklch(0.30 0.11 250);
+  --profile-gold: oklch(0.48 0.105 78);
+  --profile-gold-foreground: oklch(0.14 0.025 65);
+  --profile-gold-soft: oklch(0.91 0.055 82);
+  --profile-gold-deep: oklch(0.28 0.055 68);
+  --profile-gold-ink: oklch(0.22 0.035 65);
+  --blue-tick: oklch(0.38 0.16 250);
+  --trade-card-title: oklch(0.22 0.025 48);
+  --destructive: oklch(0.48 0.18 28);
+  --border: oklch(0.82 0.025 67);
+  --input: oklch(0.82 0.025 67);
+  --ring: oklch(0.5 0.12 35);
+
+  --font-heading: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Noto Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-label: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
+
+  --radius: 0.625rem;
+  /* A pill radius is for controls. Panels take the same corner up to a bound,
+     so a reference that says 999px does not make every card a lozenge. */
+  --radius-panel: min(var(--radius), 1.25rem);
+  --shadow: 0 1px 2px #18181b0f, 0 8px 24px #18181b0f;
+  --trade-photo-overlay: color-mix(in oklch, var(--foreground) 92%, transparent);
+
+  --hero-size: clamp(2.75rem, 6vw, 5rem);
+  --hero-mobile: clamp(2.25rem, 9vw, 3.5rem);
+  --heading-tracking: -0.02em;
+  --heading-line: 1.08;
+  --heading-weight: 600;
+  --body-size: 1rem;
+  --body-line: 1.65;
+
+  --content-width: 1200px;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --section-space: 5rem;
+  --layout-gap: 2rem;
+  --motion-fast: 180ms;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --font-label: var(--font-label);
+  --font-mono: ui-monospace, SFMono-Regular, monospace;
+
+  /* shadcn's own mapping: rounded-md is the control, rounded-xl the panel. */
+  --radius-sm: max(0px, calc(var(--radius-panel) - 4px));
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-panel);
+  --radius-xl: calc(var(--radius-panel) + 4px);
+
+  --shadow-raised: var(--shadow);
+  --spacing-gutter: var(--gutter);
+  --spacing-section: var(--section-space);
+  --spacing-layout: var(--layout-gap);
+  --container-content: var(--content-width);
+}

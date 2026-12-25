@@ -1,0 +1,229 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Firebase Project: fir-testing-1abed (Mason & Helper worker directory)
+    //
+    // Collection: users
+    // Document ID: {uid} (matches Firebase Auth request.auth.uid)
+    // Access: Strictly private (owner-only read, create, update; delete denied)
+    // Contains PII isolated from the public directory.
+    // Fields:
+    //   - uid: string (required, immutable, must equal document ID & request.auth.uid)
+    //   - name: string (required, 1..120 chars)
+    //   - firstName: string (required, 1..60 chars)
+    //   - middleName: string (required, 0..60 chars; empty string allowed)
+    //   - lastName: string (required, 1..60 chars)
+    //   - email: string (required, 3..160 chars, valid email format)
+    //   - contactNumber: string (required, 7..20 chars)
+    //   - dateOfBirth: string (required, 8..12 chars)
+    //   - gender: string (required, 1..20 chars)
+    //   - trade: string (required, 1..80 chars)
+    //   - state: string (required, 1..60 chars)
+    //   - district: string (required, 1..60 chars)
+    //   - panchayatSamiti: string (required, 1..80 chars)
+    //   - gramPanchayat: string (required, 1..100 chars)
+    //   - plan: string (required, 'free' on create; immutable by clients on update; 'free' | 'pro')
+    //   - blueTick: bool (required, false on create; immutable by clients on update)
+    //   - createdAt: timestamp (required, must equal request.time on create; immutable on update)
+    //   - updatedAt: timestamp (required, must equal request.time on create and update)
+    //
+    // Collection: workers
+    // Document ID: {uid} (matches Firebase Auth request.auth.uid)
+    // Access: Public directory read (get/list), owner-only create/update; delete denied.
+    // No PII (email, phone, DOB, gender, or split name fields) permitted here.
+    // Fields:
+    //   - uid: string (required, immutable, must equal document ID & request.auth.uid)
+    //   - name: string (required, 1..120 chars)
+    //   - nameLower: string (required, 1..120 chars)
+    //   - trade: string (required, 1..80 chars)
+    //   - state: string (required, 1..60 chars)
+    //   - district: string (required, 1..60 chars)
+    //   - panchayatSamiti: string (required, 1..80 chars)
+    //   - gramPanchayat: string (required, 1..100 chars)
+    //   - blueTick: bool (required, false on create; immutable by clients on update)
+    //   - createdAt: timestamp (required, must equal request.time on create; immutable on update)
+    //   - updatedAt: timestamp (required, must equal request.time on create and update)
+    //
+    // All other paths are denied by default.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function isValidString(value, minLen, maxLen) {
+      return value is string
+        && value.size() >= minLen
+        && value.size() <= maxLen;
+    }
+
+    function isValidEmail(email) {
+      return isValidString(email, 3, 160)
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators (enforced on BOTH create and update)
+    // ===============================================================
+
+    function isValidUserProfile(data, uid) {
+      let allowedFields = [
+        'uid',
+        'name',
+        'firstName',
+        'middleName',
+        'lastName',
+        'email',
+        'contactNumber',
+        'dateOfBirth',
+        'gender',
+        'trade',
+        'state',
+        'district',
+        'panchayatSamiti',
+        'gramPanchayat',
+        'plan',
+        'blueTick',
+        'createdAt',
+        'updatedAt'
+      ];
+
+      return hasOnlyAllowedFields(data, allowedFields)
+        && hasRequiredFields(data, allowedFields)
+        && data.uid is string
+        && data.uid == uid
+        && isValidString(data.name, 1, 120)
+        && isValidString(data.firstName, 1, 60)
+        && isValidString(data.middleName, 0, 60)
+        && isValidString(data.lastName, 1, 60)
+        && isValidEmail(data.email)
+        && isValidString(data.contactNumber, 7, 20)
+        && isValidString(data.dateOfBirth, 8, 12)
+        && isValidString(data.gender, 1, 20)
+        && isValidString(data.trade, 1, 80)
+        && isValidString(data.state, 1, 60)
+        && isValidString(data.district, 1, 60)
+        && isValidString(data.panchayatSamiti, 1, 80)
+        && isValidString(data.gramPanchayat, 1, 100)
+        && data.plan is string
+        && data.plan in ['free', 'pro']
+        && data.blueTick is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkerProfile(data, uid) {
+      let allowedFields = [
+        'uid',
+        'name',
+        'nameLower',
+        'trade',
+        'state',
+        'district',
+        'panchayatSamiti',
+        'gramPanchayat',
+        'blueTick',
+        'createdAt',
+        'updatedAt'
+      ];
+
+      return hasOnlyAllowedFields(data, allowedFields)
+        && hasRequiredFields(data, allowedFields)
+        && data.uid is string
+        && data.uid == uid
+        && isValidString(data.name, 1, 120)
+        && isValidString(data.nameLower, 1, 120)
+        && isValidString(data.trade, 1, 80)
+        && isValidString(data.state, 1, 60)
+        && isValidString(data.district, 1, 60)
+        && isValidString(data.panchayatSamiti, 1, 80)
+        && isValidString(data.gramPanchayat, 1, 100)
+        && data.blueTick is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Strictly private user profile containing PII. Owner-only read/create/update.
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+
+      allow create: if isOwner(uid)
+        && isValidUserProfile(request.resource.data, uid)
+        && request.resource.data.plan == 'free'
+        && request.resource.data.blueTick == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(uid)
+        && isValidUserProfile(request.resource.data, uid)
+        && areImmutableFieldsUnchanged(['uid', 'plan', 'blueTick', 'createdAt'])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.plan == resource.data.plan
+        && request.resource.data.blueTick == resource.data.blueTick
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // Public worker directory listing (strictly no PII allowed by schema).
+    // Intentionally public read per application directory specification.
+    match /workers/{uid} {
+      allow read: if true;
+
+      allow create: if isOwner(uid)
+        && isValidWorkerProfile(request.resource.data, uid)
+        && request.resource.data.blueTick == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(uid)
+        && isValidWorkerProfile(request.resource.data, uid)
+        && areImmutableFieldsUnchanged(['uid', 'blueTick', 'createdAt'])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.blueTick == resource.data.blueTick
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
